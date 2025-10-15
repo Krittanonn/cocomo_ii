@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>COCOMO II Full Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans p-6">
+<div class="max-w-6xl mx-auto bg-white shadow-lg rounded-lg p-8">
+    <h1 class="text-4xl font-bold mb-6 text-center">COCOMO II Post-Architecture Report</h1>
+
+    <!-- About COCOMO II -->
+    <section class="mb-8">
+        <h2 class="text-2xl font-semibold mb-3 border-b border-gray-300 pb-1">About COCOMO II</h2>
+        <p><strong>COCOMO II</strong> เป็นโมเดลประเมินขนาดและต้นทุนซอฟต์แวร์ (Software Cost Estimation Model) รุ่นปรับปรุงจาก COCOMO ดั้งเดิม (Boehm, 1981) เพื่อรองรับซอฟต์แวร์ยุคใหม่ที่มีขนาดใหญ่และซับซ้อนกว่า</p>
+        <ul class="list-disc ml-6 mt-2">
+            <li>ใช้คำนวณ <strong>Effort (Person-Months)</strong>, <strong>Schedule (เดือน)</strong>, <strong>ทีมที่ต้องใช้</strong> และ <strong>ต้นทุนโปรเจกต์</strong></li>
+            <li>COCOMO II มี 3 โมเดลย่อยหลัก:
+                <ul class="list-disc ml-6">
+                    <li>Application Composition Model – สำหรับ Rapid Development, ใช้ Function Points</li>
+                    <li>Early Design Model – ใช้ประเมินตอนออกแบบเบื้องต้น</li>
+                    <li>Post-Architecture Model – ประเมินหลังออกแบบสถาปัตยกรรมเสร็จ (เราใช้โมเดลนี้)</li>
+                </ul>
+            </li>
+            <li>เราเลือก <strong>Post-Architecture Model</strong> เพราะโปรเจกต์ HRM System ของเรามีสถาปัตยกรรมและโมดูลชัดเจน สามารถประเมิน Effort & Cost ได้แม่นยำกว่า</li>
+        </ul>
+    </section>
+
+    <!-- Project Info -->
+    <section class="mb-8">
+        <h2 class="text-2xl font-semibold mb-3 border-b border-gray-300 pb-1">Project Info & Module LOC</h2>
+        <ul class="list-disc ml-6">
+            <li>Project Path: {{ project_path }}</li>
+            <li>Project Size: {{ size_loc }} LOC (~{{ size_kloc }} KLOC)</li>
+        </ul>
+        <table class="table-auto border-collapse border border-gray-300 w-full mt-3">
+            <thead>
+                <tr class="bg-gray-200">
+                    <th class="border border-gray-300 p-2">Module</th>
+                    <th class="border border-gray-300 p-2">LOC</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mod, loc in modules_loc.items() %}
+                <tr>
+                    <td class="border border-gray-300 p-2">{{ mod }}</td>
+                    <td class="border border-gray-300 p-2">{{ loc }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Scale Factors -->
+    <section class="mb-8">
+        <h2 class="text-2xl font-semibold mb-3 border-b border-gray-300 pb-1">Scale Factors (SF)</h2>
+        <p>Scale Factors เป็นตัวแปรที่กำหนด <strong>ลักษณะเชิงคุณภาพของโปรเจกต์</strong> เพื่อคำนวณค่า Exponent E ซึ่งกระทบ Effort</p>
+        <p>แต่ละ SF มีค่า 1–5 (หรือระดับ Very Low – Extra High) วัดจากเกณฑ์ต่อไปนี้:</p>
+        <ul class="list-disc ml-6">
+            <li><strong>PREC (Precedentedness)</strong> – ประสบการณ์ทีมกับโปรเจกต์ลักษณะนี้</li>
+            <li><strong>FLEX (Development Flexibility)</strong> – ความยืดหยุ่นในการออกแบบ</li>
+            <li><strong>RESL (Architecture / Risk Resolution)</strong> – ความชัดเจนของสถาปัตยกรรมและความเสี่ยง</li>
+            <li><strong>TEAM (Team Cohesion)</strong> – การทำงานร่วมกันของทีม</li>
+            <li><strong>PMAT (Process Maturity)</strong> – ความเป็นมาตรฐานของกระบวนการพัฒนา</li>
+        </ul>
+        <table class="table-auto border-collapse border border-gray-300 w-full mt-3">
+            <thead>
+                <tr class="bg-gray-200">
+                    <th class="border border-gray-300 p-2">Factor</th>
+                    <th class="border border-gray-300 p-2">Value</th>
+                    <th class="border border-gray-300 p-2">Effect on Effort</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key, val in scale_factors.items() %}
+                <tr>
+                    <td class="border border-gray-300 p-2">{{ key }}</td>
+                    <td class="border border-gray-300 p-2">{{ val }}</td>
+                    <td class="border border-gray-300 p-2">
+                        {% if val <= 2 %}ลด Effort มาก
+                        {% elif val <= 3 %}ลด Effort ปานกลาง
+                        {% elif val <= 4 %}ปกติ
+                        {% else %}เพิ่ม Effort
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="mt-2">Exponent E = B + 0.01 × Σ(SF) = {{ E }}</p>
+    </section>
+
+    <!-- Cost Drivers -->
+    <section class="mb-8">
+        <h2 class="text-2xl font-semibold mb-3 border-b border-gray-300 pb-1">Cost Drivers (EM)</h2>
+        <p>Cost Drivers เป็นตัวแปรปรับ Effort ตาม <strong>คุณภาพและเงื่อนไขเฉพาะของโปรเจกต์</strong> เช่น ความซับซ้อน, ความน่าเชื่อถือ, ประสบการณ์ทีม, เครื่องมือที่ใช้</p>
+        <table class="table-auto border-collapse border border-gray-300 w-full mt-3">
+            <thead>
+                <tr class="bg-gray-200">
+                    <th class="border border-gray-300 p-2">Driver</th>
+                    <th class="border border-gray-300 p-2">Value</th>
+                    <th class="border border-gray-300 p-2">Description</th>
+                    <th class="border border-gray-300 p-2">Effect</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key,val in cost_drivers.items() %}
+                <tr>
+                    <td class="border border-gray-300 p-2">{{ key }}</td>
+                    <td class="border border-gray-300 p-2">{{ val }}</td>
+                    <td class="border border-gray-300 p-2">{{ cost_desc[key] }}</td>
+                    <td class="border border-gray-300 p-2">
+                        {% if val > 1 %}เพิ่ม Effort
+                        {% elif val < 1 %}ลด Effort
+                        {% else %}ปกติ
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="mt-2">ค่าของแต่ละ Cost Driver วัดจากมาตรฐาน เช่น Very Low, Low, Nominal, High, Very High, Extra High ตามเอกสาร COCOMO II</p>
+    </section>
+
+    <section class="mb-8">
+    <h2 class="text-2xl font-semibold mb-3 border-b border-gray-300 pb-1">Project Summary & Key Metrics</h2>
+    <ul class="list-disc ml-6 text-gray-700">
+        <li><strong>Effort:</strong> {{ effort_pm }} Person-Months
+            <p class="ml-6 text-gray-600 text-sm">
+                ทีมต้องทำงานทั้งหมด {{ effort_pm }} เดือน-person<br>
+                คำนวณจาก: Effort = A × (KLOC ^ E) × Π(EM)
+            </p>
+        </li>
+        <li><strong>Schedule:</strong> {{ time_months }} Months
+            <p class="ml-6 text-gray-600 text-sm">
+                ระยะเวลาโดยประมาณของโปรเจกต์<br>
+                คำนวณจาก: TDEV = 3.67 × Effort ^ SE, SE = 0.28 + 0.2 × (E - B)
+            </p>
+        </li>
+        <li><strong>Estimated Team Size:</strong> {{ team_size }} Persons
+            <p class="ml-6 text-gray-600 text-sm">
+                จำนวนคนที่ต้องใช้เพื่อให้เสร็จตาม Schedule = Effort ÷ Schedule
+            </p>
+        </li>
+        <li><strong>Estimated Project Cost:</strong> {{ total_cost }} THB
+            <p class="ml-6 text-gray-600 text-sm">
+                คำนวณจาก: Team Size × Schedule × Cost per Person-Month
+            </p>
+        </li>
+    </ul>
+        <h2 class="text-2xl font-semibold mb-3 border-b border-gray-300 pb-1">Summary Interpretation</h2>
+        <p class="ml-6 text-gray-700">
+            โปรเจกต์นี้มีขนาด {{ size_loc }} LOC (~{{ size_kloc }} KLOC) <br>
+            ใช้ทีมประมาณ {{ team_size }} คน ทำงานต่อเนื่อง {{ time_months }} เดือน <br>
+            ใช้งบประมาณทั้งหมด {{ total_cost }} THB <br>
+            Effort แสดงถึงปริมาณงานรวมทั้งหมดที่ทีมต้องทำ <br>
+            Schedule แสดงระยะเวลาโดยประมาณ <br>
+            Team Size เป็นจำนวนคนที่เหมาะสมกับงานและเวลา <br>
+            Cost แสดงค่าใช้จ่ายทั้งหมดของโปรเจกต์ตามสมมติฐาน Cost per PM
+        </p>
+    </section>
+
+</div>
+</body>
+</html>
